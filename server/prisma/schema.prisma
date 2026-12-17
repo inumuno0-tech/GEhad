@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Group {
+  id       String      @id @default(uuid())
+  name     String
+  code     String
+  demo     Boolean     @default(false)
+  members  Member[]
+  expenses Expense[]
+  payments Repayment[]
+  history  Change[]
+}
+
+model Member {
+  id      String         @id @default(uuid())
+  name    String
+  token   String         @unique @default(uuid())
+  groupId String
+  group   Group          @relation(fields: [groupId], references: [id])
+  badges  Badge[]
+  paid    Expense[]
+  shares  ExpenseShare[]
+
+  @@unique([groupId, name])
+}
+
+model Category {
+  name     String       @id
+  items    CommonItem[]
+  expenses Expense[]
+}
+
+model CommonItem {
+  name     String   @id
+  price    Int
+  category String
+  parent   Category @relation(fields: [category], references: [name])
+}
+
+model Expense {
+  id       String         @id @default(uuid())
+  groupId  String
+  group    Group          @relation(fields: [groupId], references: [id])
+  payer    String
+  member   Member         @relation(fields: [payer], references: [id])
+  name     String
+  qty      Int
+  total    Int
+  mode     String
+  category String
+  kind     Category       @relation(fields: [category], references: [name])
+  shares   ExpenseShare[]
+  created  DateTime       @default(now())
+  updated  DateTime       @updatedAt
+}
+
+model ExpenseShare {
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    Member  @relation(fields: [memberId], references: [id])
+  amount    Int
+  weight    Int
+
+  @@id([expenseId, memberId])
+}
+
+model Repayment {
+  id      String   @id @default(uuid())
+  groupId String
+  group   Group    @relation(fields: [groupId], references: [id])
+  from    String
+  to      String
+  amount  Int
+  created DateTime @default(now())
+}
+
+model Change {
+  id       String   @id @default(uuid())
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id])
+  actor    String
+  action   String
+  snapshot Json
+  created  DateTime @default(now())
+}
+
+model Badge {
+  memberId String
+  member   Member @relation(fields: [memberId], references: [id])
+  name     String
+
+  @@id([memberId, name])
+}

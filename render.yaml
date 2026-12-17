@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: zaijian
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run db && npm start
+    healthCheckPath: /api/init
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: zaijian-db
+          property: connectionString
+databases:
+  - name: zaijian-db
+    plan: free
